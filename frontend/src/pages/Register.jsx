@@ -13,14 +13,17 @@ export default function Register() {
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (user) return <Navigate to="/transactions" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   const validate = () => {
     const e = {};
-    if (!form.fullName.trim()) e.fullName = 'Nhập họ tên.';
-    if (!EMAIL_RE.test(form.email)) e.email = 'Email không đúng định dạng.';
+    const name = form.fullName.trim();
+    const mail = form.email.trim();
+    if (!name) e.fullName = 'Nhập họ tên.';
+    else if (name.length > 100) e.fullName = 'Họ tên tối đa 100 ký tự.';
+    if (!EMAIL_RE.test(mail)) e.email = 'Email không đúng định dạng.';
     if (form.password.length < 6) e.password = 'Mật khẩu cần ít nhất 6 ký tự.';
     if (form.confirm !== form.password) e.confirm = 'Mật khẩu nhập lại không khớp.';
     setErrors(e);
@@ -33,8 +36,8 @@ export default function Register() {
     setServerError('');
     setLoading(true);
     try {
-      await register({ fullName: form.fullName.trim(), email: form.email.trim(), password: form.password });
-      navigate('/transactions', { replace: true });
+      await register({ fullName: form.fullName.trim(), email: form.email.trim().toLowerCase(), password: form.password });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setServerError(getErrorMessage(err));
       setLoading(false);

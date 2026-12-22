@@ -1,124 +1,143 @@
-# Nhóm 12
-# Ứng dụng Quản lý Chi tiêu Cá nhân (Expense Tracker) - Kubernetes Cluster
+# Nhóm 12 — Ứng dụng Quản lý Chi tiêu Cá nhân (Expense Tracker) v2
 
-Bài tập giữa kỳ: Triển khai ứng dụng web với Docker và Kubernetes.
-Dự án đóng gói ứng dụng Web Quản lý Chi tiêu (Frontend React/Vite + Nginx, Backend Node.js/Express, CSDL PostgreSQL) bằng Docker và triển khai trên cụm Kubernetes gồm 1 Control Plane và 2 Worker Nodes.
+Dự án xuyên suốt môn **Cloud Computing**: đóng gói ứng dụng Web Quản lý Chi tiêu 3 tầng (Frontend React/Vite + Nginx, Backend Node.js/Express, CSDL PostgreSQL) bằng Docker và triển khai trên Kubernetes / Cloud.
 
-- Docker Hub Registry:
-  + Frontend: hoanggiahuy/expense-frontend (tags: v1, v2)
-  + Backend: hoanggiahuy/expense-backend (tags: v1, v2)
+- **Docker Hub Registry:**
+  - Frontend: `hoanggiahuy/expense-frontend` (tags: `v1`, `v2`)
+  - Backend: `hoanggiahuy/expense-backend` (tags: `v1`, `v2`)
+- **Tài khoản demo (tự động seed khi khởi động Backend với `SEED_DEMO=true`):**
+  - Email: `demo@example.com`
+  - Mật khẩu: `demo123`
 
 ---
 
-## 1. Cấu trúc thư mục dự án
+## 1. Tính năng nổi bật (v2)
 
+- **Xác thực & Hồ sơ cá nhân:** Đăng ký, đăng nhập (JWT), cập nhật họ tên, đổi mật khẩu, xem thống kê tài khoản (`/profile`).
+- **Giao dịch nâng cao:** Thêm/sửa/xóa, lọc theo loại/danh mục/khoảng ngày, **tìm kiếm** theo ghi chú/danh mục, **sắp xếp**, **phân trang** (tính tổng thu/chi trực tiếp bằng SQL), **xuất CSV** chuẩn UTF-8 BOM mở đúng tiếng Việt trên Excel.
+- **Tổng quan trực quan (`/dashboard`):** 3 thẻ KPI (Tổng thu, Tổng chi, Số dư), **biểu đồ tròn (Donut)** tỉ trọng chi tiêu theo danh mục, **biểu đồ cột 6 tháng** thu–chi, widget tiến độ ngân sách tháng.
+- **Ngân sách tháng (`/budgets`):** Đặt hạn mức chi tiêu theo từng danh mục, cảnh báo theo ngưỡng (Xanh < 80%, Vàng 80–99%, Đỏ ≥ 100%), sao chép hạn mức từ tháng trước.
+- **Quản lý danh mục riêng (`/categories`):** Giữ 12 danh mục mặc định hệ thống, cho phép thêm/sửa/xóa danh mục cá nhân (chặn xóa khi đang có giao dịch hoặc ngân sách liên kết).
+- **Trải nghiệm người dùng:** Chuyển đổi **Sáng / Tối** (lưu `localStorage`), giao diện **dạng thẻ trên điện thoại** kèm nút `+` nổi, múi giờ chuẩn Việt Nam (`UTC+7`).
+- **Vận hành & Cloud-ready:** Hỗ trợ `DATABASE_URL` + SSL cho Managed PostgreSQL, `/health`, `/api/health`, `/api/ready`, `/api/info`, advisory lock khi nhiều replica cùng khởi động, không chứa secret thật trong file YAML trên Git.
+
+---
+
+## 2. Cấu trúc thư mục
+
+```text
 project-cloud-expense/
-
-├── backend/                # Mã nguồn Backend (Node.js/Express) & Dockerfile
-
-├── frontend/               # Mã nguồn Frontend (React/Vite + Nginx) & Dockerfile
-
-├── k8s/                    # Các file YAML khai báo tài nguyên Kubernetes
-
-│         ├── 00-namespace.yaml   # Khởi tạo Namespace 'expense'
-
-│         ├── 01-postgres.yaml    # Secret, PV, PVC, Deployment & ClusterIP Service cho PostgreSQL
-
-│         ├── 02-backend.yaml     # Deployment (2 replicas) & ClusterIP Service (8080) cho Backend
-
-│         └── 03-frontend.yaml    # Deployment (2 replicas) & NodePort Service (30080) cho Frontend
-
-├── docs/                   # Đề cương Báo cáo và Slide thuyết trình
-
-└── docker-compose.yml      # Cấu hình chạy thử nghiệm cục bộ với Docker Compose
-
----
-
-## 2. Đóng gói ứng dụng bằng Docker & Đẩy lên Docker Hub (Yêu cầu 1)
-
-2.1. Build và push Backend image (gắn tag phiên bản cụ thể, không dùng latest):
-
-  cd backend
-  
-  docker build -t hoanggiahuy/expense-backend:v1 .
-  
-  docker push hoanggiahuy/expense-backend:v1
-
-2.2. Build và push Frontend image (gắn tag phiên bản cụ thể, không dùng latest):
-
-  cd ../frontend
-  
-  docker build -t hoanggiahuy/expense-frontend:v1 .
-  
-  docker push hoanggiahuy/expense-frontend:v1
+├── backend/
+│   ├── .dockerignore
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── package.json
+│   └── server.js
+├── frontend/
+│   ├── .dockerignore
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── api/         # client.js, index.js, mock.js
+│       ├── components/  # Navbar, ProtectedRoute, FilterBar, TransactionTable, TransactionForm, Charts
+│       ├── context/     # AuthContext, ThemeContext
+│       ├── pages/       # Login, Register, Dashboard, Transactions, Budgets, Categories, Profile, NotFound
+│       └── utils/       # format.js
+├── k8s/
+│   ├── 00-namespace.yaml
+│   ├── 01-postgres.yaml
+│   ├── 02-backend.yaml
+│   └── 03-frontend.yaml
+├── docs/
+│   ├── CHANGELOG_V2.md
+│   ├── k8s-ingress.example.yaml
+│   ├── k8s-secret.example.yaml
+│   ├── REPORT_OUTLINE.md
+│   └── SLIDES_OUTLINE.md
+└── docker-compose.yml
+```
 
 ---
 
-## 3. Hạ tầng Cụm Kubernetes (Yêu cầu 2)
+## 3. Chạy thử trên máy cá nhân
 
-Cụm Kubernetes gồm 1 Control Plane và 2 Worker Nodes được cài đặt bằng kubeadm và CNI plugin Flannel trên Ubuntu 24.04 LTS:
-- cp (Control Plane): 10.97.0.118
-- worker1 (Worker Node 1): 10.97.0.125
-- worker2 (Worker Node 2): 10.97.0.6
+### Cách 1: Docker Compose (Khuyên dùng)
 
-Kiểm tra trạng thái 3 node ở trạng thái Ready:
-  kubectl get nodes -o wide
+```bash
+docker compose up --build
+```
 
----
+- Giao diện web: `http://localhost:3000`
+- Backend health check: `http://localhost:8080/health` và `http://localhost:8080/api/ready`
+- Dữ liệu PostgreSQL được giữ bền vững qua Docker volume `pgdata`.
 
-## 4. Hướng dẫn Triển khai Ứng dụng lên Kubernetes (Yêu cầu 3)
+### Cách 2: Chạy riêng Frontend ở chế độ Mock (không cần backend)
 
-Bước 1: Clone repository về node Control Plane (cp):
-  git clone https://github.com/hungpham29122006-star/project-cloud-expense.git
-  cd project-cloud-expense
-
-Bước 2: Triển khai toàn bộ tài nguyên (Namespace, Secret, PV/PVC, Deployment, Service) bằng lệnh kubectl apply:
-  kubectl apply -f k8s/
-
-Bước 3: Kiểm tra trạng thái các Pods (phân bố trên cả 2 worker node) và Services trong namespace 'expense':
-  kubectl get pods,svc,pvc -n expense -o wide
-
-Bước 4: Truy cập ứng dụng từ trình duyệt qua Service NodePort (30080):
-  - http://10.97.0.118:30080
-  - http://10.97.0.125:30080
-  - http://10.97.0.6:30080
+```bash
+cd frontend
+cp .env.example .env      # Windows: copy .env.example .env
+npm install
+npm run dev               # http://localhost:5173
+```
 
 ---
 
-## 5. Vận hành trên Kubernetes (Yêu cầu 4)
+## 4. Build & đẩy Docker Image (v2)
 
-5.1. Scale một Deployment lên 4 Replicas:
+```bash
+cd backend
+docker build --build-arg APP_VERSION=v2 -t hoanggiahuy/expense-backend:v2 .
+docker push hoanggiahuy/expense-backend:v2
 
-  kubectl scale deployment frontend --replicas=4 -n expense
-  
-  kubectl get pods -n expense -o wide
+cd ../frontend
+docker build -t hoanggiahuy/expense-frontend:v2 .
+docker push hoanggiahuy/expense-frontend:v2
+```
 
-5.2. Cập nhật ứng dụng lên phiên bản mới (v2) và Rollback về phiên bản cũ (v1):
-  # Cập nhật image frontend từ v1 lên v2
-  
-  kubectl set image deployment/frontend frontend=hoanggiahuy/expense-frontend:v2 -n expense
-  
-  kubectl rollout status deployment/frontend -n expense
+*(Lưu ý: khi triển khai Frontend tách riêng trên PaaS như Vercel/Cloudflare Pages, truyền `VITE_API_URL=https://<domain-backend>` và `VITE_USE_MOCK=false`.)*
 
-  # Rollback về phiên bản v1 trước đó
-  
-  kubectl rollout undo deployment/frontend -n expense
-  
-  kubectl rollout status deployment/frontend -n expense
-  
-  kubectl rollout history deployment/frontend -n expense
+---
 
-5.3. Thử nghiệm tắt một Worker Node, quan sát và giải thích:
-  # Tắt máy ảo worker2
-  multipass stop worker2
+## 5. Triển khai lên Kubernetes (không lộ secret trên Git)
 
-  # Quan sát trạng thái Node và sự dịch chuyển của các Pod
-  
-  kubectl get nodes
-  
-  kubectl get pods -n expense -o wide
+```bash
+# Bước 1: Tạo namespace
+kubectl apply -f k8s/00-namespace.yaml
 
-  # Giải thích hiện tượng:
-  - Khi tắt worker2, sau khoảng 40 giây không nhận được tín hiệu heartbeat từ kubelet, Control Plane chuyển trạng thái của worker2 sang NotReady.
-  - Nhờ cấu hình tolerations (tolerationSeconds: 30) cho trạng thái node.kubernetes.io/not-ready và unreachable trong file YAML, Kubernetes tự động trục xuất (evict) các Pod trên worker2 và khởi tạo (reschedule) các Pod mới sang worker1 chỉ sau 30 giây (thay vì 300 giây mặc định).
-  - Trong suốt quá trình worker2 bị tắt, Service vẫn tự động định tuyến lưu lượng sang các Pod đang Running trên worker1, giúp ứng dụng hoạt động bình thường mà không bị gián đoạn.
+# Bước 2: Tạo Secret trực tiếp trên cluster (THAY mật khẩu và JWT_SECRET thật)
+kubectl create secret generic db-secret -n expense \
+  --from-literal=POSTGRES_USER=expense \
+  --from-literal=POSTGRES_PASSWORD='<MAT_KHAU_MANH>' \
+  --from-literal=POSTGRES_DB=expense
+
+kubectl create secret generic app-secret -n expense \
+  --from-literal=JWT_SECRET='<CHUOI_NGAU_NHIEN_DAI_32_KY_TU>'
+
+# Bước 3: Áp dụng các manifest ứng dụng
+kubectl apply -f k8s/
+kubectl get pods,svc,pvc -n expense -o wide
+```
+
+*(Khi nâng cấp từ v1 lên v2, schema tự động thêm cột `user_id` vào `categories` và tạo bảng `budgets` một cách an toàn qua `pg_advisory_lock(727)` — không làm mất dữ liệu giao dịch cũ.)*
+
+---
+
+## 6. Danh sách API chính (v2)
+
+| Method | Endpoint | Chức năng |
+| --- | --- | --- |
+| GET | `/health`, `/api/health`, `/api/ready`, `/api/info` | Kiểm tra sống, sẵn sàng DB, version & hostname Pod |
+| POST | `/api/auth/register`, `/api/auth/login` | Đăng ký, đăng nhập (JWT 8 giờ) |
+| GET | `/api/auth/me` | Lấy thông tin người dùng & số liệu thống kê |
+| PUT | `/api/auth/profile`, `/api/auth/password` | Đổi họ tên, đổi mật khẩu |
+| GET/POST/PUT/DELETE | `/api/categories`, `/api/categories/:id` | Xem (mặc định + riêng), thêm, sửa, xóa danh mục riêng |
+| GET/POST/PUT/DELETE | `/api/transactions`, `/api/transactions/:id` | Danh sách (lọc/tìm/sắp xếp/phân trang + tổng SQL), CRUD |
+| GET | `/api/transactions/export` | Xuất CSV (UTF-8 BOM, chống CSV injection) |
+| GET | `/api/stats/monthly?month=YYYY-MM` | Tổng thu/chi/số dư & theo danh mục chi |
+| GET | `/api/stats/trend?month=YYYY-MM&months=6` | Xu hướng thu–chi 6 tháng gần nhất |
+| GET/PUT/DELETE | `/api/budgets`, `/api/budgets/:id` | Xem tiến độ ngân sách tháng, đặt/cập nhật, xóa |
+| POST | `/api/budgets/copy-prev` | Sao chép ngân sách từ tháng trước |

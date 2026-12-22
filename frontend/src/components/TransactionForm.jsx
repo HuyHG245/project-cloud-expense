@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import { today } from '../utils/format.js';
 
-const empty = { type: 'EXPENSE', amount: '', categoryId: '', transactionDate: today(), note: '' };
+const makeEmpty = () => ({ type: 'EXPENSE', amount: '', categoryId: '', transactionDate: today(), note: '' });
 
-// Dùng chung cho thêm mới (initial = null) và sửa (initial = giao dịch cần sửa)
 export default function TransactionForm({ initial, categories, onSubmit, onCancel }) {
-  const [form, setForm] = useState(initial ? { ...initial } : empty);
+  const [form, setForm] = useState(() => (initial ? { ...initial } : makeEmpty()));
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Nhấn Esc để đóng form
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onCancel();
     window.addEventListener('keydown', onKey);
@@ -22,10 +20,11 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
 
   const validate = () => {
     const e = {};
-    if (!(Number(form.amount) > 0)) e.amount = 'Nhập số tiền lớn hơn 0.';
+    const amt = Number(form.amount);
+    if (!(Number.isFinite(amt) && amt > 0)) e.amount = 'Nhập số tiền lớn hơn 0.';
     if (!form.categoryId) e.categoryId = 'Chọn một danh mục.';
     if (!form.transactionDate) e.transactionDate = 'Chọn ngày giao dịch.';
-    if (form.note.length > 255) e.note = 'Ghi chú tối đa 255 ký tự.';
+    if (form.note.trim().length > 255) e.note = 'Ghi chú tối đa 255 ký tự.';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -38,7 +37,7 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
     try {
       await onSubmit({
         type: form.type,
-        amount: Number(form.amount),
+        amount: Math.round(Number(form.amount)),
         categoryId: Number(form.categoryId),
         transactionDate: form.transactionDate,
         note: form.note.trim(),
@@ -55,16 +54,34 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
         <h2>{initial ? 'Sửa giao dịch' : 'Thêm giao dịch'}</h2>
 
         <div className="segmented full" role="group" aria-label="Loại giao dịch">
-          <button type="button" className={form.type === 'EXPENSE' ? 'active expense' : ''}
-            onClick={() => setForm({ ...form, type: 'EXPENSE', categoryId: '' })}>Khoản chi</button>
-          <button type="button" className={form.type === 'INCOME' ? 'active income' : ''}
-            onClick={() => setForm({ ...form, type: 'INCOME', categoryId: '' })}>Khoản thu</button>
+          <button
+            type="button"
+            className={form.type === 'EXPENSE' ? 'active expense' : ''}
+            onClick={() => setForm({ ...form, type: 'EXPENSE', categoryId: '' })}
+          >
+            Khoản chi
+          </button>
+          <button
+            type="button"
+            className={form.type === 'INCOME' ? 'active income' : ''}
+            onClick={() => setForm({ ...form, type: 'INCOME', categoryId: '' })}
+          >
+            Khoản thu
+          </button>
         </div>
 
         <label className="field">
           Số tiền (VNĐ)
-          <input type="number" min="1" step="1000" inputMode="numeric" autoFocus
-            value={form.amount} onChange={set('amount')} placeholder="Ví dụ: 45000" />
+          <input
+            type="number"
+            min="1"
+            step="1000"
+            inputMode="numeric"
+            autoFocus
+            value={form.amount}
+            onChange={set('amount')}
+            placeholder="Ví dụ: 45000"
+          />
           {errors.amount && <span className="error-text">{errors.amount}</span>}
         </label>
 
@@ -84,7 +101,10 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
         </label>
 
         <label className="field">
-          Ghi chú
+          <span className="label-row">
+            <span>Ghi chú</span>
+            <span className="muted small-text">{form.note.trim().length}/255</span>
+          </span>
           <input type="text" value={form.note} onChange={set('note')} placeholder="Không bắt buộc" />
           {errors.note && <span className="error-text">{errors.note}</span>}
         </label>

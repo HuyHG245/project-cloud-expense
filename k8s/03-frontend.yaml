@@ -1,33 +1,69 @@
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: frontend, namespace: expense }
+metadata:
+  name: frontend
+  namespace: expense
 spec:
   replicas: 2
-  selector: { matchLabels: { app: frontend } }
+  selector:
+    matchLabels:
+      app: frontend
   template:
-    metadata: { labels: { app: frontend } }
+    metadata:
+      labels:
+        app: frontend
     spec:
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
-          labelSelector: { matchLabels: { app: frontend } }
+          labelSelector:
+            matchLabels:
+              app: frontend
       tolerations:
-        - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
-        - { key: node.kubernetes.io/not-ready,   operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
       containers:
         - name: frontend
-          image: hoanggiahuy/expense-frontend:v1
-          ports: [{ containerPort: 80 }]
-          readinessProbe: { httpGet: { path: /, port: 80 }, periodSeconds: 5 }
+          image: hoanggiahuy/expense-frontend:v2
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 10
           resources:
-            requests: { cpu: 25m, memory: 32Mi }
-            limits: { cpu: 200m, memory: 128Mi }
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: frontend, namespace: expense }
+metadata:
+  name: frontend
+  namespace: expense
 spec:
+  # Khi chuyển sang Cloud + Ingress HTTPS, đổi type thành ClusterIP
   type: NodePort
-  selector: { app: frontend }
-  ports: [{ port: 80, targetPort: 80, nodePort: 30080 }]
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080

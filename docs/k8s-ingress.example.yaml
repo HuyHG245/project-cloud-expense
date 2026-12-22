@@ -1,0 +1,26 @@
+# FILE MẪU CHO GIAI ĐOẠN DEPLOY CLOUD (Azure for Students / k3s / K8s + cert-manager)
+# Trước khi áp dụng: đổi Service `frontend` sang type: ClusterIP và cài ingress-nginx + cert-manager.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expense-ingress
+  namespace: expense
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - sochitieu.example.com
+      secretName: expense-tls
+  rules:
+    - host: sochitieu.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

@@ -5,7 +5,7 @@ export default function NotFound() {
     <div className="state empty">
       <h1>Không tìm thấy trang</h1>
       <p>Đường dẫn này không tồn tại hoặc đã bị đổi.</p>
-      <Link className="btn btn-primary" to="/transactions">Về trang giao dịch</Link>
+      <Link className="btn btn-primary" to="/dashboard">Về trang tổng quan</Link>
     </div>
   );
 }

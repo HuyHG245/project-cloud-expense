@@ -1,62 +1,100 @@
-# CSDL: 1 replica, gắn cố định vào worker1 (hostPath) để dữ liệu không mất khi Pod restart.
-apiVersion: v1
-kind: Secret
-metadata: { name: db-secret, namespace: expense }
-type: Opaque
-stringData:
-  POSTGRES_USER: expense
-  POSTGRES_PASSWORD: ChangeMe123
-  POSTGRES_DB: expense
----
+# CSDL PostgreSQL: 1 replica, Strategy Recreate, gắn cố định vào worker1 (hostPath).
+# Lưu ý bảo mật: Tạo Secret `db-secret` trực tiếp trên cluster (xem docs/k8s-secret.example.yaml), KHÔNG đẩy mật khẩu thật lên Git.
 apiVersion: v1
 kind: PersistentVolume
-metadata: { name: expense-pv }
+metadata:
+  name: expense-pv
 spec:
-  capacity: { storage: 2Gi }
+  capacity:
+    storage: 2Gi
   accessModes: [ReadWriteOnce]
   storageClassName: manual
   persistentVolumeReclaimPolicy: Retain
-  hostPath: { path: /data/expense-pg, type: DirectoryOrCreate }
+  hostPath:
+    path: /data/expense-pg
+    type: DirectoryOrCreate
   nodeAffinity:
     required:
       nodeSelectorTerms:
         - matchExpressions:
-            - { key: kubernetes.io/hostname, operator: In, values: [worker1] }
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [worker1]
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: { name: expense-pvc, namespace: expense }
+metadata:
+  name: expense-pvc
+  namespace: expense
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: manual
-  resources: { requests: { storage: 2Gi } }
+  resources:
+    requests:
+      storage: 2Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: postgres, namespace: expense }
+metadata:
+  name: postgres
+  namespace: expense
 spec:
   replicas: 1
-  strategy: { type: Recreate }
-  selector: { matchLabels: { app: postgres } }
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: postgres
   template:
-    metadata: { labels: { app: postgres } }
+    metadata:
+      labels:
+        app: postgres
     spec:
-      nodeSelector: { kubernetes.io/hostname: worker1 }
+      nodeSelector:
+        kubernetes.io/hostname: worker1
       containers:
         - name: postgres
           image: postgres:16-alpine
-          envFrom: [{ secretRef: { name: db-secret } }]
-          env: [{ name: PGDATA, value: /var/lib/postgresql/data/pgdata }]
-          ports: [{ containerPort: 5432 }]
-          readinessProbe: { exec: { command: ["pg_isready", "-U", "expense"] }, periodSeconds: 5 }
-          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+          envFrom:
+            - secretRef:
+                name: db-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "expense", "-d", "expense"]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "expense", "-d", "expense"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
       volumes:
         - name: data
-          persistentVolumeClaim: { claimName: expense-pvc }
+          persistentVolumeClaim:
+            claimName: expense-pvc
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: postgres, namespace: expense }
+metadata:
+  name: postgres
+  namespace: expense
 spec:
-  selector: { app: postgres }
-  ports: [{ port: 5432, targetPort: 5432 }]
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

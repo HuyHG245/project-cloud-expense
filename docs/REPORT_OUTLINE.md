@@ -1,12 +1,9 @@
-# Dàn ý báo cáo PDF (≤ 10 trang)
-1. **Giới thiệu** (0,5 tr): đề tài quản lý chi tiêu cá nhân, mục tiêu, phân công 5 thành viên.
-2. **Kiến trúc & sơ đồ cluster** (1,5 tr): 3 VM (cp/worker1/worker2), CNI Flannel, Pod → Service → NodePort; bảng IP/cấu hình VM/phiên bản K8s.
-3. **Docker** (1,5 tr): 2 Dockerfile (multi-stage cho frontend, alpine, USER node, ARG version). Ảnh: `docker images`, Docker Hub có tag v1/v2.
-4. **Cluster kubeadm** (1,5 tr): các bước (swapoff, containerd, kubeadm init/join, Flannel). Ảnh: `kubectl get nodes` 3 Ready.
-5. **Triển khai** (1,5 tr): namespace, Deployment 2 replicas, topologySpreadConstraints, Service NodePort, Secret, PVC, probe. Ảnh: `get pods -o wide`, giao diện web.
-6. **Vận hành** (2 tr):
-   - Scale 4 replicas (ảnh trước/sau).
-   - Rolling update v1→v2 (`rollout status`, `/api/info`, `/version.txt`), `rollout undo`.
-   - **Tắt worker2:** (a) kubelet ngừng heartbeat, sau ~40s node thành `NotReady` và bị gắn taint `unreachable`; (b) Pod trên node đó bị loại khỏi Endpoints của Service nên traffic chỉ đến Pod ở worker1, ứng dụng vẫn phục vụ (có thể lỗi thoáng qua; NodePort trên IP worker2 không truy cập được); (c) sau `tolerationSeconds` (30s trong YAML, mặc định 300s) Pod bị evict; (d) ReplicaSet tạo Pod mới, scheduler đặt lên worker1 (do `ScheduleAnyway`); (e) bật lại worker2 → node Ready nhưng Pod không tự cân bằng lại. Postgres ở worker1 nên dữ liệu an toàn; tắt worker1 thì DB ngừng (SPOF) – nêu hướng cải thiện.
-7. **Khó khăn & bài học** (0,5 tr): firewall/security group, swap, cgroup driver, ImagePullBackOff, VITE_API_URL gắn lúc build, tên node khớp PV.
-8. **Kết luận & hướng phát triển** (0,25 tr): Ingress + TLS, HPA, StatefulSet/managed DB, CI/CD, monitoring.
+# Dàn ý báo cáo Cloud Computing (10–20 trang)
+1. **Giới thiệu**: đề tài Sổ Chi Tiêu cá nhân (Expense Tracker), mục tiêu, phân công thành viên & tỷ lệ đóng góp.
+2. **Kiến trúc & luồng dữ liệu**: kiến trúc 3 tầng (React/Nginx → Express API → PostgreSQL), sơ đồ cụm K8s / Cloud, bảng IP & cấu hình.
+3. **Tính năng ứng dụng (v1 → v2)**: đăng nhập JWT, CRUD + tìm kiếm/phân trang/xuất CSV, biểu đồ Donut & 6 tháng, ngân sách tháng, danh mục riêng, hồ sơ & dark mode.
+4. **Đóng gói Docker & quản lý cấu hình/Secret**: multi-stage build Frontend, `USER node` Backend, `.dockerignore`, tag phiên bản (`v1`/`v2`), tách `db-secret` & `app-secret`.
+5. **Triển khai Kubernetes / Cloud**: Namespace, Deployment, `topologySpreadConstraints`, `tolerationSeconds: 30`, PVC, Probe (`/api/health`, `/api/ready`), Ingress + HTTPS.
+6. **Vận hành & kiểm thử (T1–T7 + K8s)**: Scale 4 replicas, Rolling Update `v1 → v2` & Rollback, Failover tắt `worker2`, kiểm thử T1–T7 kèm ảnh minh chứng.
+7. **Giám sát, bảo mật & chi phí**: logs/metrics, firewall/MFA, bảng ước tính chi phí 1 tháng, sao lưu & khôi phục DB (`pg_dump`/`psql`).
+8. **Khó khăn, bài học & hướng phát triển**: swap, cgroup, secret management, seed dữ liệu demo, CI/CD, HPA, Managed DB.

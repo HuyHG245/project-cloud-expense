@@ -1,29 +1,32 @@
 import axios from 'axios';
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
-export const TOKEN_KEY = 'expense_token';
+
+const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 const client = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL || ''}/api`,
-  timeout: 10000,
+  baseURL: `${base}/api`,
+  timeout: 60000,
 });
 
-// Tự gắn JWT vào mọi request
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = localStorage.getItem('expense_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// Token hết hạn hoặc sai -> xóa token, quay về trang đăng nhập
 client.interceptors.response.use(
   (res) => res,
   (err) => {
-    const isAuthCall = err.config?.url?.startsWith('/auth/');
-    if (err.response?.status === 401 && !isAuthCall) {
-      localStorage.removeItem(TOKEN_KEY);
+    const url = err.config?.url || '';
+    const isAuthAttempt = url.startsWith('/auth/login') || url.startsWith('/auth/register');
+    const onAuthPage = ['/login', '/register'].includes(window.location.pathname);
+    if (err.response?.status === 401 && !isAuthAttempt) {
+      localStorage.removeItem('expense_token');
       localStorage.removeItem('expense_user');
-      window.location.href = '/login';
+      if (!onAuthPage) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(err);
   }
