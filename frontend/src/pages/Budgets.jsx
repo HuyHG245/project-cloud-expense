@@ -125,10 +125,10 @@ export default function Budgets() {
         </div>
       </div>
 
-      <form className="card inline-form" onSubmit={handleSave}>
+      <form className="card inline-form" onSubmit={handleSave} noValidate>
         <label className="field">
           Danh mục chi
-          <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
+          <select value={form.categoryId} onChange={(e) => { setForm({ ...form, categoryId: e.target.value }); setError(''); }}>
             <option value="">Chọn danh mục</option>
             {expenseCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -138,10 +138,10 @@ export default function Budgets() {
           <input
             type="number"
             min="1"
-            step="50000"
+            step="1"
             inputMode="numeric"
             value={form.limitAmount}
-            onChange={(e) => setForm({ ...form, limitAmount: e.target.value })}
+            onChange={(e) => { setForm({ ...form, limitAmount: e.target.value }); setError(''); }}
             placeholder="Ví dụ: 1500000"
           />
         </label>

@@ -321,6 +321,14 @@ function escapeCsvCell(val) {
   return s;
 }
 
+// ---------- Request Logger (mien phi tren Render Application logs) ----------
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(`[HTTP] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms)`);
+  });
+  next();
+});
 // ---------- Health / Info ----------
 app.get('/health', (_, res) => res.json({ ok: true }));
 app.get('/api/health', (_, res) => res.json({ ok: true }));
