@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLang } from '../context/LanguageContext.jsx';
 import { formatDateTime, getErrorMessage } from '../utils/format.js';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
+  const { lang, t } = useLang();
   const [profile, setProfile] = useState(null);
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
@@ -29,7 +31,7 @@ export default function Profile() {
         setProfile(p);
         setFullName(p.fullName);
       })
-      .catch((err) => setNameError(getErrorMessage(err)))
+      .catch((err) => setNameError(getErrorMessage(err, lang)))
       .finally(() => setLoading(false));
   }, []);
 
@@ -37,15 +39,15 @@ export default function Profile() {
     e.preventDefault();
     setNameError('');
     const name = fullName.trim();
-    if (!name || name.length > 100) return setNameError('Họ tên không hợp lệ (1–100 ký tự).');
+    if (!name || name.length > 100) return setNameError(t('prof_err_name'));
     setSavingName(true);
     try {
       const updated = await api.updateProfile({ fullName: name });
       updateUser(updated);
       setProfile((prev) => (prev ? { ...prev, fullName: updated.fullName } : prev));
-      showToast('Đã cập nhật họ tên.');
+      showToast(t('prof_toast_name'));
     } catch (err) {
-      setNameError(getErrorMessage(err));
+      setNameError(getErrorMessage(err, lang));
     } finally {
       setSavingName(false);
     }
@@ -54,16 +56,16 @@ export default function Profile() {
   const handleSavePassword = async (e) => {
     e.preventDefault();
     setPwError('');
-    if (!pw.currentPassword) return setPwError('Nhập mật khẩu hiện tại.');
-    if (pw.newPassword.length < 6) return setPwError('Mật khẩu mới tối thiểu 6 ký tự.');
-    if (pw.confirm !== pw.newPassword) return setPwError('Mật khẩu nhập lại không khớp.');
+    if (!pw.currentPassword) return setPwError(t('prof_err_cur_pw'));
+    if (pw.newPassword.length < 6) return setPwError(t('prof_err_new_pw'));
+    if (pw.confirm !== pw.newPassword) return setPwError(t('prof_err_confirm_pw'));
     setSavingPw(true);
     try {
       await api.changePassword({ currentPassword: pw.currentPassword, newPassword: pw.newPassword });
       setPw({ currentPassword: '', newPassword: '', confirm: '' });
-      showToast('Đổi mật khẩu thành công.');
+      showToast(t('prof_toast_pw'));
     } catch (err) {
-      setPwError(getErrorMessage(err));
+      setPwError(getErrorMessage(err, lang));
     } finally {
       setSavingPw(false);
     }
@@ -75,13 +77,13 @@ export default function Profile() {
     <section>
       <div className="page-head">
         <div>
-          <h1>Tài khoản của tôi</h1>
-          <p className="muted">Quản lý thông tin hiển thị và bảo mật mật khẩu.</p>
+          <h1>{t('prof_title')}</h1>
+          <p className="muted">{t('prof_subtitle')}</p>
         </div>
       </div>
 
       {loading ? (
-        <p className="state">Đang tải thông tin...</p>
+        <p className="state">{t('prof_loading')}</p>
       ) : (
         <>
           <div className="card profile-hero">
@@ -90,44 +92,44 @@ export default function Profile() {
               <h2>{displayName}</h2>
               <p className="muted">{profile?.email || user?.email}</p>
               {profile?.createdAt && (
-                <p className="muted small-text">Tham gia ngày {formatDateTime(profile.createdAt)}</p>
+                <p className="muted small-text">{t('prof_joined', { date: formatDateTime(profile.createdAt, lang) })}</p>
               )}
             </div>
             {profile?.stats && (
               <div className="profile-stats">
-                <div><strong>{profile.stats.transactionCount}</strong><span>Giao dịch</span></div>
-                <div><strong>{profile.stats.customCategoryCount}</strong><span>Danh mục riêng</span></div>
-                <div><strong>{profile.stats.budgetCount}</strong><span>Ngân sách</span></div>
+                <div><strong>{profile.stats.transactionCount}</strong><span>{t('prof_stat_tx')}</span></div>
+                <div><strong>{profile.stats.customCategoryCount}</strong><span>{t('prof_stat_custom_cat')}</span></div>
+                <div><strong>{profile.stats.budgetCount}</strong><span>{t('prof_stat_budgets')}</span></div>
               </div>
             )}
           </div>
 
           <div className="dashboard-grid">
             <form className="card stack-form" onSubmit={handleSaveName}>
-              <h2>Thông tin cá nhân</h2>
+              <h2>{t('prof_personal_info')}</h2>
               <label className="field">
-                Email
+                {t('prof_email')}
                 <input type="email" value={profile?.email || user?.email || ''} disabled />
               </label>
               <label className="field">
-                Họ tên hiển thị
+                {t('prof_full_name')}
                 <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} />
               </label>
               {nameError && <div className="alert alert-error">{nameError}</div>}
               <button type="submit" className="btn btn-primary" disabled={savingName}>
-                {savingName ? 'Đang lưu...' : 'Lưu họ tên'}
+                {savingName ? t('common_saving') : t('prof_save_name')}
               </button>
             </form>
 
             <form className="card stack-form" onSubmit={handleSavePassword}>
-              <h2>Đổi mật khẩu</h2>
+              <h2>{t('prof_change_pw')}</h2>
               {profile?.isDemo && (
                 <div className="alert alert-warn">
-                  Tài khoản demo dùng chung không cho phép đổi mật khẩu. Hãy đăng ký tài khoản riêng để thử tính năng này.
+                  {t('prof_demo_warn')}
                 </div>
               )}
               <label className="field">
-                Mật khẩu hiện tại
+                {t('prof_cur_pw')}
                 <input
                   type="password"
                   autoComplete="current-password"
@@ -137,7 +139,7 @@ export default function Profile() {
                 />
               </label>
               <label className="field">
-                Mật khẩu mới
+                {t('prof_new_pw')}
                 <input
                   type="password"
                   autoComplete="new-password"
@@ -147,7 +149,7 @@ export default function Profile() {
                 />
               </label>
               <label className="field">
-                Nhập lại mật khẩu mới
+                {t('prof_confirm_pw')}
                 <input
                   type="password"
                   autoComplete="new-password"
@@ -158,7 +160,7 @@ export default function Profile() {
               </label>
               {pwError && <div className="alert alert-error">{pwError}</div>}
               <button type="submit" className="btn btn-primary" disabled={savingPw || profile?.isDemo}>
-                {savingPw ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+                {savingPw ? t('prof_updating_pw') : t('prof_update_pw')}
               </button>
             </form>
           </div>

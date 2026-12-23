@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLang } from '../context/LanguageContext.jsx';
 import { formatCompactMoney, formatMoney, formatMonthLabel } from '../utils/format.js';
 
 const SLICE_COLORS = [
@@ -19,6 +20,7 @@ function describeArc(cx, cy, r, startAngle, endAngle) {
 }
 
 export function DonutChart({ data, total }) {
+  const { lang, t, tCat } = useLang();
   const [hovered, setHovered] = useState(null);
   const sum = total || data.reduce((s, d) => s + Number(d.total), 0) || 1;
 
@@ -43,7 +45,7 @@ export function DonutChart({ data, total }) {
   return (
     <div className="donut-layout">
       <div className="donut-svg-wrap">
-        <svg viewBox="0 0 220 220" className="donut-svg" role="img" aria-label="Biểu đồ cơ cấu chi tiêu theo danh mục">
+        <svg viewBox="0 0 220 220" className="donut-svg" role="img" aria-label={t('chart_donut_aria')}>
           <circle cx="110" cy="110" r="76" fill="none" stroke="var(--line)" strokeWidth="26" />
           {slices.length === 1 ? (
             <circle
@@ -74,8 +76,8 @@ export function DonutChart({ data, total }) {
           )}
         </svg>
         <div className="donut-center">
-          <span className="donut-center-label">{active ? active.categoryName : 'Tổng chi'}</span>
-          <span className="donut-center-value">{formatCompactMoney(active ? active.value : sum)}</span>
+          <span className="donut-center-label">{active ? tCat(active.categoryName) : t('chart_total_expense')}</span>
+          <span className="donut-center-value">{formatCompactMoney(active ? active.value : sum, lang)}</span>
           {active && <span className="donut-center-pct">{active.percent}%</span>}
         </div>
       </div>
@@ -89,9 +91,9 @@ export function DonutChart({ data, total }) {
             onMouseLeave={() => setHovered(null)}
           >
             <span className="legend-dot" style={{ background: s.color }} />
-            <span className="legend-name">{s.categoryName}</span>
+            <span className="legend-name">{tCat(s.categoryName)}</span>
             <span className="legend-pct">{s.percent}%</span>
-            <span className="legend-val">{formatMoney(s.value)}</span>
+            <span className="legend-val">{formatMoney(s.value, lang)}</span>
           </li>
         ))}
       </ul>
@@ -100,6 +102,7 @@ export function DonutChart({ data, total }) {
 }
 
 export function TrendBarChart({ data, activeMonth, onSelectMonth }) {
+  const { lang, t } = useLang();
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const width = 620;
@@ -111,7 +114,7 @@ export function TrendBarChart({ data, activeMonth, onSelectMonth }) {
   const rawMax = Math.max(100000, ...data.flatMap((d) => [d.income, d.expense]));
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
   const niceMax = Math.ceil(rawMax / (magnitude / 2)) * (magnitude / 2);
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(niceMax * t));
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => Math.round(niceMax * r));
 
   const groupW = plotW / Math.max(1, data.length);
   const barW = Math.min(26, Math.max(10, groupW * 0.28));
@@ -123,28 +126,28 @@ export function TrendBarChart({ data, activeMonth, onSelectMonth }) {
     <div className="trend-wrap">
       <div className="trend-meta">
         <div className="trend-legend">
-          <span><i className="swatch income-bg" />Khoản thu</span>
-          <span><i className="swatch expense-bg" />Khoản chi</span>
+          <span><i className="swatch income-bg" />{t('common_income')}</span>
+          <span><i className="swatch expense-bg" />{t('common_expense')}</span>
         </div>
         {active ? (
           <div className="trend-readout">
-            <strong>{formatMonthLabel(active.month)}</strong>
-            {' · '}Thu <span className="income">{formatMoney(active.income)}</span>
-            {' · '}Chi <span className="expense">{formatMoney(active.expense)}</span>
+            <strong>{formatMonthLabel(active.month, lang)}</strong>
+            {' · '}{t('chart_income_short')} <span className="income">{formatMoney(active.income, lang)}</span>
+            {' · '}{t('chart_expense_short')} <span className="expense">{formatMoney(active.expense, lang)}</span>
           </div>
         ) : (
-          <span className="muted small-text">Di chuột xem chi tiết hoặc bấm vào tháng để lọc</span>
+          <span className="muted small-text">{t('chart_trend_hint')}</span>
         )}
       </div>
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="trend-svg" role="img" aria-label="Biểu đồ xu hướng thu chi 6 tháng">
-        {ticks.map((t) => {
-          const y = pad.top + plotH - (t / niceMax) * plotH;
+      <svg viewBox={`0 0 ${width} ${height}`} className="trend-svg" role="img" aria-label={t('chart_trend_aria')}>
+        {ticks.map((tick) => {
+          const y = pad.top + plotH - (tick / niceMax) * plotH;
           return (
-            <g key={t}>
-              <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--line)" strokeDasharray={t === 0 ? undefined : '4 4'} />
+            <g key={tick}>
+              <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--line)" strokeDasharray={tick === 0 ? undefined : '4 4'} />
               <text x={pad.left - 8} y={y + 4} textAnchor="end" className="axis-label">
-                {formatCompactMoney(t)}
+                {formatCompactMoney(tick, lang)}
               </text>
             </g>
           );
@@ -199,7 +202,7 @@ export function TrendBarChart({ data, activeMonth, onSelectMonth }) {
                 textAnchor="middle"
                 className={`axis-label ${isSelected ? 'axis-label-active' : ''}`}
               >
-                {formatMonthLabel(d.month)}
+                {formatMonthLabel(d.month, lang)}
               </text>
             </g>
           );

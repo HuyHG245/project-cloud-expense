@@ -1,10 +1,11 @@
+import { useLang } from '../context/LanguageContext.jsx';
 import { formatMoney } from '../utils/format.js';
 
 export function getBudgetStatus(budget) {
-  if (budget.remaining < 0) return { tone: 'danger', label: 'Vượt hạn mức' };
-  if (budget.remaining === 0) return { tone: 'reached', label: 'Đạt hạn mức' };
-  if (budget.percent >= 80) return { tone: 'warn', label: 'Sắp chạm mức' };
-  return { tone: 'ok', label: 'An toàn' };
+  if (budget.remaining < 0) return { tone: 'danger', label: 'Vượt hạn mức', key: 'budget_status_danger' };
+  if (budget.remaining === 0) return { tone: 'reached', label: 'Đạt hạn mức', key: 'budget_status_reached' };
+  if (budget.percent >= 80) return { tone: 'warn', label: 'Sắp chạm mức', key: 'budget_status_warn' };
+  return { tone: 'ok', label: 'An toàn', key: 'budget_status_ok' };
 }
 
 export function getBudgetTone(budget) {
@@ -12,7 +13,8 @@ export function getBudgetTone(budget) {
 }
 
 export default function BudgetBar({ budget, actions }) {
-  const { tone, label } = getBudgetStatus(budget);
+  const { lang, t, tCat } = useLang();
+  const { tone, key } = getBudgetStatus(budget);
   const displayPct =
     budget.remaining > 0 && budget.percent >= 100
       ? 99
@@ -25,9 +27,9 @@ export default function BudgetBar({ budget, actions }) {
     <div className={`budget-card tone-${tone}`}>
       <div className="budget-head">
         <div>
-          <span className="budget-name">{budget.categoryName}</span>
+          <span className="budget-name">{tCat(budget.categoryName)}</span>
           <span className={`pill pill-${tone}`}>
-            {label}{' · '}{displayPct}%
+            {t(key)}{' · '}{displayPct}%
           </span>
         </div>
         {actions && <div className="budget-actions">{actions}</div>}
@@ -39,12 +41,12 @@ export default function BudgetBar({ budget, actions }) {
 
       <div className="budget-meta">
         <span>
-          Đã chi <strong>{formatMoney(budget.spent)}</strong> / {formatMoney(budget.limitAmount)}
+          {t('budget_spent_prefix')} <strong>{formatMoney(budget.spent, lang)}</strong> / {formatMoney(budget.limitAmount, lang)}
         </span>
         <span className={budget.remaining < 0 ? 'expense' : budget.remaining === 0 ? 'reached-text' : 'muted'}>
           {budget.remaining < 0
-            ? `Vượt ${formatMoney(Math.abs(budget.remaining))}`
-            : `Còn ${formatMoney(budget.remaining)}`}
+            ? t('budget_over_by', { amount: formatMoney(Math.abs(budget.remaining), lang) })
+            : t('budget_remaining', { amount: formatMoney(budget.remaining, lang) })}
         </span>
       </div>
     </div>

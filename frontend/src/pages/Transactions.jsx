@@ -4,11 +4,13 @@ import FilterBar from '../components/FilterBar.jsx';
 import TransactionTable from '../components/TransactionTable.jsx';
 import TransactionForm from '../components/TransactionForm.jsx';
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon } from '../components/Icons.jsx';
+import { useLang } from '../context/LanguageContext.jsx';
 import { downloadBlob, formatMoney, getErrorMessage, today } from '../utils/format.js';
 
 const emptyFilters = { type: '', categoryId: '', from: '', to: '', q: '', sort: 'date_desc' };
 
 export default function Transactions() {
+  const { lang, t, tCat } = useLang();
   const [data, setData] = useState({ items: [], total: 0, page: 1, limit: 10, totalPages: 1, totalIncome: 0, totalExpense: 0 });
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
@@ -32,11 +34,11 @@ export default function Transactions() {
 
   // Debounce từ khóa tìm kiếm 300ms để giảm gọi API
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setDebouncedQ(filters.q);
       setPage(1);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [filters.q]);
 
   const activeQuery = {
@@ -58,7 +60,7 @@ export default function Transactions() {
         setPage(res.totalPages);
       }
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setLoading(false);
     }
@@ -67,7 +69,7 @@ export default function Transactions() {
 
   useEffect(() => { loadData(); }, [loadData]);
   useEffect(() => {
-    api.getCategories().then(setCategories).catch((err) => setError(getErrorMessage(err)));
+    api.getCategories().then(setCategories).catch((err) => setError(getErrorMessage(err, lang)));
   }, []);
 
   const handleFilterChange = (next) => {
@@ -85,30 +87,30 @@ export default function Transactions() {
     try {
       if (editing) {
         await api.updateTransaction(editing.id, payload);
-        showToast('Đã lưu thay đổi.');
+        showToast(t('tx_toast_updated'));
       } else {
         await api.createTransaction(payload);
-        showToast('Đã thêm giao dịch.');
+        showToast(t('tx_toast_added'));
       }
       setEditing(undefined);
       loadData();
     } catch (err) {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getErrorMessage(err, lang));
     }
   };
 
   const handleDelete = async (tx) => {
-    if (!window.confirm(`Xóa giao dịch "${tx.note || tx.categoryName}"? Thao tác này không hoàn tác được.`)) return;
+    if (!window.confirm(t('tx_confirm_delete', { name: tx.note || tCat(tx.categoryName) }))) return;
     try {
       await api.deleteTransaction(tx.id);
-      showToast('Đã xóa giao dịch.');
+      showToast(t('tx_toast_deleted'));
       if (data.items.length === 1 && page > 1) {
         setPage((p) => p - 1);
       } else {
         loadData();
       }
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     }
   };
 
@@ -117,10 +119,10 @@ export default function Transactions() {
     setError('');
     try {
       const blob = await api.exportTransactionsCsv(activeQuery);
-      downloadBlob(blob, `so-chi-tieu-${today()}.csv`);
-      showToast('Đã xuất file CSV.');
+      downloadBlob(blob, `${t('tx_csv_prefix')}${today()}.csv`);
+      showToast(t('tx_toast_exported'));
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setExporting(false);
     }
@@ -134,11 +136,12 @@ export default function Transactions() {
     <section className="has-fab">
       <div className="page-head">
         <div>
-          <h1>Giao dịch</h1>
+          <h1>{t('tx_title')}</h1>
           <p className="muted">
-            {data.total} giao dịch{hasFilter ? ' khớp bộ lọc' : ''}:{' '}
-            thu <strong className="income">{formatMoney(data.totalIncome)}</strong>,{' '}
-            chi <strong className="expense">{formatMoney(data.totalExpense)}</strong>
+            {t(data.total === 1 ? 'dash_tx_one' : 'dash_tx_many', { count: data.total })}
+            {hasFilter ? t('tx_filtered_suffix') : ''}:{' '}
+            {t('tx_summary_income')} <strong className="income">{formatMoney(data.totalIncome, lang)}</strong>,{' '}
+            {t('tx_summary_expense')} <strong className="expense">{formatMoney(data.totalExpense, lang)}</strong>
           </p>
         </div>
         <div className="head-actions">
@@ -149,11 +152,11 @@ export default function Transactions() {
             disabled={exporting || data.total === 0}
           >
             <DownloadIcon size={16} />
-            {exporting ? 'Đang xuất...' : 'Xuất CSV'}
+            {exporting ? t('tx_exporting') : t('tx_export_csv')}
           </button>
           <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
             <PlusIcon size={16} />
-            Thêm giao dịch
+            {t('tx_add')}
           </button>
         </div>
       </div>
@@ -163,18 +166,18 @@ export default function Transactions() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <p className="state">Đang tải giao dịch...</p>
+        <p className="state">{t('tx_loading')}</p>
       ) : data.items.length === 0 ? (
         <div className="state empty">
           {hasFilter ? (
             <>
-              <p>Không có giao dịch nào khớp bộ lọc.</p>
-              <button className="btn btn-ghost" onClick={handleReset}>Xóa bộ lọc</button>
+              <p>{t('tx_empty_filtered')}</p>
+              <button className="btn btn-ghost" onClick={handleReset}>{t('tx_reset_filters')}</button>
             </>
           ) : (
             <>
-              <p>Chưa có giao dịch nào. Thêm khoản chi đầu tiên để bắt đầu theo dõi.</p>
-              <button className="btn btn-primary" onClick={() => setEditing(null)}>Thêm giao dịch</button>
+              <p>{t('tx_empty')}</p>
+              <button className="btn btn-primary" onClick={() => setEditing(null)}>{t('tx_add')}</button>
             </>
           )}
         </div>
@@ -184,16 +187,16 @@ export default function Transactions() {
 
           <div className="pagination">
             <div className="pagination-info muted">
-              Hiển thị <strong>{startIdx}–{endIdx}</strong> / {data.total} giao dịch
+              {t('tx_showing_prefix')} <strong>{startIdx}–{endIdx}</strong> / {data.total} {t('tx_showing_unit')}
               <select
                 className="limit-select"
                 value={limit}
                 onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
-                aria-label="Số dòng mỗi trang"
+                aria-label={t('tx_per_page_aria')}
               >
-                <option value={10}>10 / trang</option>
-                <option value={20}>20 / trang</option>
-                <option value={50}>50 / trang</option>
+                <option value={10}>{t('tx_per_page', { n: 10 })}</option>
+                <option value={20}>{t('tx_per_page', { n: 20 })}</option>
+                <option value={50}>{t('tx_per_page', { n: 50 })}</option>
               </select>
             </div>
 
@@ -204,16 +207,16 @@ export default function Transactions() {
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                <ChevronLeftIcon size={16} />Trước
+                <ChevronLeftIcon size={16} />{t('tx_prev')}
               </button>
-              <span className="page-indicator">Trang {data.page} / {data.totalPages}</span>
+              <span className="page-indicator">{t('tx_page_indicator', { page: data.page, totalPages: data.totalPages })}</span>
               <button
                 type="button"
                 className="btn btn-ghost btn-small"
                 disabled={page >= data.totalPages}
                 onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
               >
-                Sau<ChevronRightIcon size={16} />
+                {t('tx_next')}<ChevronRightIcon size={16} />
               </button>
             </div>
           </div>
@@ -225,7 +228,7 @@ export default function Transactions() {
         type="button"
         className="fab mobile-only"
         onClick={() => setEditing(null)}
-        aria-label="Thêm giao dịch"
+        aria-label={t('tx_add')}
       >
         <PlusIcon size={24} />
       </button>

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../api/index.js';
+import { useLang } from '../context/LanguageContext.jsx';
 import { getErrorMessage } from '../utils/format.js';
 
 export default function Categories() {
+  const { lang, t, tCat } = useLang();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,7 +29,7 @@ export default function Categories() {
     try {
       setCategories(await api.getCategories());
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setLoading(false);
     }
@@ -39,15 +41,15 @@ export default function Categories() {
     e.preventDefault();
     setError('');
     const name = newName.trim();
-    if (!name) return setError('Nhập tên danh mục.');
+    if (!name) return setError(t('cat_err_empty'));
     setCreating(true);
     try {
       await api.createCategory({ name, type: newType });
       setNewName('');
-      showToast('Đã thêm danh mục mới.');
+      showToast(t('cat_toast_added'));
       loadData();
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setCreating(false);
     }
@@ -55,26 +57,26 @@ export default function Categories() {
 
   const handleRename = async (cat) => {
     const name = editingName.trim();
-    if (!name) return setError('Tên danh mục không được để trống.');
+    if (!name) return setError(t('cat_err_rename_empty'));
     try {
       await api.updateCategory(cat.id, { name });
       setEditingId(null);
-      showToast('Đã đổi tên danh mục.');
+      showToast(t('cat_toast_renamed'));
       loadData();
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     }
   };
 
   const handleDelete = async (cat) => {
-    if (!window.confirm(`Xóa danh mục "${cat.name}"?`)) return;
+    if (!window.confirm(t('cat_confirm_delete', { name: cat.name }))) return;
     setError('');
     try {
       await api.deleteCategory(cat.id);
-      showToast('Đã xóa danh mục.');
+      showToast(t('cat_toast_deleted'));
       loadData();
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     }
   };
 
@@ -101,17 +103,19 @@ export default function Categories() {
                     autoFocus
                     maxLength={50}
                   />
-                  <button type="button" className="btn btn-primary btn-small" onClick={() => handleRename(cat)}>Lưu</button>
-                  <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditingId(null)}>Hủy</button>
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => handleRename(cat)}>{t('common_save')}</button>
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditingId(null)}>{t('common_cancel')}</button>
                 </div>
               ) : (
                 <>
                   <div className="cat-info">
-                    <span className="cat-title">{cat.name}</span>
+                    <span className="cat-title">{cat.isDefault ? tCat(cat.name) : cat.name}</span>
                     <span className={`pill ${cat.isDefault ? 'pill-neutral' : 'pill-primary'}`}>
-                      {cat.isDefault ? 'Mặc định' : 'Tùy chỉnh'}
+                      {cat.isDefault ? t('cat_default') : t('cat_custom')}
                     </span>
-                    <span className="muted small-text">{cat.txCount ?? 0} giao dịch</span>
+                    <span className="muted small-text">
+                      {t((cat.txCount ?? 0) === 1 ? 'dash_tx_one' : 'dash_tx_many', { count: cat.txCount ?? 0 })}
+                    </span>
                   </div>
                   {!cat.isDefault && (
                     <div className="cat-actions">
@@ -120,14 +124,14 @@ export default function Categories() {
                         className="btn btn-small"
                         onClick={() => { setEditingId(cat.id); setEditingName(cat.name); }}
                       >
-                        Đổi tên
+                        {t('cat_rename')}
                       </button>
                       <button
                         type="button"
                         className="btn btn-small btn-danger"
                         onClick={() => handleDelete(cat)}
                       >
-                        Xóa
+                        {t('common_delete')}
                       </button>
                     </div>
                   )}
@@ -144,32 +148,32 @@ export default function Categories() {
     <section>
       <div className="page-head">
         <div>
-          <h1>Danh mục thu chi</h1>
-          <p className="muted">Danh mục mặc định luôn giữ cố định; bạn có thể tạo thêm và quản lý danh mục riêng.</p>
+          <h1>{t('cat_title')}</h1>
+          <p className="muted">{t('cat_subtitle')}</p>
         </div>
       </div>
 
       <form className="card inline-form" onSubmit={handleCreate}>
         <label className="field">
-          Loại danh mục
+          {t('cat_type_label')}
           <select value={newType} onChange={(e) => setNewType(e.target.value)}>
-            <option value="EXPENSE">Khoản chi</option>
-            <option value="INCOME">Khoản thu</option>
+            <option value="EXPENSE">{t('common_expense')}</option>
+            <option value="INCOME">{t('common_income')}</option>
           </select>
         </label>
         <label className="field">
-          Tên danh mục mới
+          {t('cat_new_name_label')}
           <input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Ví dụ: Cà phê, Tiền điện, Freelance..."
+            placeholder={t('cat_new_placeholder')}
             maxLength={50}
           />
         </label>
         <div className="inline-form-actions">
           <button type="submit" className="btn btn-primary" disabled={creating}>
-            {creating ? 'Đang thêm...' : 'Thêm danh mục'}
+            {creating ? t('cat_adding') : t('cat_add_btn')}
           </button>
         </div>
       </form>
@@ -177,11 +181,11 @@ export default function Categories() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <p className="state">Đang tải danh mục...</p>
+        <p className="state">{t('cat_loading')}</p>
       ) : (
         <div className="dashboard-grid">
-          {renderGroup('EXPENSE', 'Danh mục khoản chi')}
-          {renderGroup('INCOME', 'Danh mục khoản thu')}
+          {renderGroup('EXPENSE', t('cat_group_expense'))}
+          {renderGroup('INCOME', t('cat_group_income'))}
         </div>
       )}
 

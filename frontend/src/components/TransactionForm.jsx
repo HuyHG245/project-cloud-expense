@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useLang } from '../context/LanguageContext.jsx';
 import { today } from '../utils/format.js';
 
 const makeEmpty = () => ({ type: 'EXPENSE', amount: '', categoryId: '', transactionDate: today(), note: '' });
 
 export default function TransactionForm({ initial, categories, onSubmit, onCancel }) {
+  const { t, tCat } = useLang();
   const [form, setForm] = useState(() => (initial ? { ...initial } : makeEmpty()));
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -21,10 +23,10 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
   const validate = () => {
     const e = {};
     const amt = Number(form.amount);
-    if (!(Number.isFinite(amt) && amt > 0)) e.amount = 'Nhập số tiền lớn hơn 0.';
-    if (!form.categoryId) e.categoryId = 'Chọn một danh mục.';
-    if (!form.transactionDate) e.transactionDate = 'Chọn ngày giao dịch.';
-    if (form.note.trim().length > 255) e.note = 'Ghi chú tối đa 255 ký tự.';
+    if (!(Number.isFinite(amt) && amt > 0)) e.amount = t('txf_err_amount');
+    if (!form.categoryId) e.categoryId = t('txf_err_cat');
+    if (!form.transactionDate) e.transactionDate = t('txf_err_date');
+    if (form.note.trim().length > 255) e.note = t('txf_err_note');
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -51,27 +53,27 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
   return (
     <div className="modal-backdrop" onClick={onCancel}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit} noValidate>
-        <h2>{initial ? 'Sửa giao dịch' : 'Thêm giao dịch'}</h2>
+        <h2>{initial ? t('tx_edit_title') : t('tx_add')}</h2>
 
-        <div className="segmented full" role="group" aria-label="Loại giao dịch">
+        <div className="segmented full" role="group" aria-label={t('txf_type_aria')}>
           <button
             type="button"
             className={form.type === 'EXPENSE' ? 'active expense' : ''}
             onClick={() => setForm({ ...form, type: 'EXPENSE', categoryId: '' })}
           >
-            Khoản chi
+            {t('common_expense')}
           </button>
           <button
             type="button"
             className={form.type === 'INCOME' ? 'active income' : ''}
             onClick={() => setForm({ ...form, type: 'INCOME', categoryId: '' })}
           >
-            Khoản thu
+            {t('common_income')}
           </button>
         </div>
 
         <label className="field">
-          Số tiền (VNĐ)
+          {t('txf_amount')}
           <input
             type="number"
             min="1"
@@ -80,41 +82,41 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
             autoFocus
             value={form.amount}
             onChange={set('amount')}
-            placeholder="Ví dụ: 45000"
+            placeholder={t('txf_amount_placeholder')}
           />
           {errors.amount && <span className="error-text">{errors.amount}</span>}
         </label>
 
         <label className="field">
-          Danh mục
+          {t('txf_category')}
           <select value={form.categoryId} onChange={set('categoryId')}>
-            <option value="">Chọn danh mục</option>
-            {visibleCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">{t('txf_category_placeholder')}</option>
+            {visibleCategories.map((c) => <option key={c.id} value={c.id}>{tCat(c.name)}</option>)}
           </select>
           {errors.categoryId && <span className="error-text">{errors.categoryId}</span>}
         </label>
 
         <label className="field">
-          Ngày
+          {t('txf_date')}
           <input type="date" value={form.transactionDate} onChange={set('transactionDate')} />
           {errors.transactionDate && <span className="error-text">{errors.transactionDate}</span>}
         </label>
 
         <label className="field">
           <span className="label-row">
-            <span>Ghi chú</span>
+            <span>{t('txf_note')}</span>
             <span className="muted small-text">{form.note.trim().length}/255</span>
           </span>
-          <input type="text" value={form.note} onChange={set('note')} placeholder="Không bắt buộc" />
+          <input type="text" value={form.note} onChange={set('note')} placeholder={t('txf_note_placeholder')} />
           {errors.note && <span className="error-text">{errors.note}</span>}
         </label>
 
         {serverError && <div className="alert alert-error">{serverError}</div>}
 
         <div className="modal-actions">
-          <button type="button" className="btn btn-ghost" onClick={onCancel}>Hủy</button>
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('common_cancel')}</button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? 'Đang lưu...' : initial ? 'Lưu thay đổi' : 'Thêm giao dịch'}
+            {saving ? t('common_saving') : initial ? t('txf_save_changes') : t('tx_add')}
           </button>
         </div>
       </form>

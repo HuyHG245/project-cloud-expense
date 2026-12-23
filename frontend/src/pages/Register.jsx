@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLang } from '../context/LanguageContext.jsx';
 import { getErrorMessage } from '../utils/format.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Register() {
   const { user, register } = useAuth();
+  const { lang, t } = useLang();
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
@@ -21,11 +23,11 @@ export default function Register() {
     const e = {};
     const name = form.fullName.trim();
     const mail = form.email.trim();
-    if (!name) e.fullName = 'Nhập họ tên.';
-    else if (name.length > 100) e.fullName = 'Họ tên tối đa 100 ký tự.';
-    if (!EMAIL_RE.test(mail)) e.email = 'Email không đúng định dạng.';
-    if (form.password.length < 6) e.password = 'Mật khẩu cần ít nhất 6 ký tự.';
-    if (form.confirm !== form.password) e.confirm = 'Mật khẩu nhập lại không khớp.';
+    if (!name) e.fullName = t('reg_err_name_empty');
+    else if (name.length > 100) e.fullName = t('reg_err_name_max');
+    if (!EMAIL_RE.test(mail)) e.email = t('reg_err_email');
+    if (form.password.length < 6) e.password = t('reg_err_pw');
+    if (form.confirm !== form.password) e.confirm = t('reg_err_confirm');
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -39,7 +41,7 @@ export default function Register() {
       await register({ fullName: form.fullName.trim(), email: form.email.trim().toLowerCase(), password: form.password });
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setServerError(getErrorMessage(err));
+      setServerError(getErrorMessage(err, lang));
       setLoading(false);
     }
   };
@@ -55,18 +57,18 @@ export default function Register() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Tạo tài khoản</h1>
-        {field('fullName', 'Họ tên', 'text', 'name')}
-        {field('email', 'Email', 'email', 'email')}
-        {field('password', 'Mật khẩu', 'password', 'new-password')}
-        {field('confirm', 'Nhập lại mật khẩu', 'password', 'new-password')}
+        <h1>{t('reg_title')}</h1>
+        {field('fullName', t('reg_full_name'), 'text', 'name')}
+        {field('email', t('reg_email'), 'email', 'email')}
+        {field('password', t('reg_password'), 'password', 'new-password')}
+        {field('confirm', t('reg_confirm'), 'password', 'new-password')}
 
         {serverError && <div className="alert alert-error">{serverError}</div>}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-          {loading ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
+          {loading ? t('reg_submitting') : t('reg_submit')}
         </button>
-        <p className="auth-switch">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
+        <p className="auth-switch">{t('reg_have_account')} <Link to="/login">{t('reg_login_link')}</Link></p>
       </form>
     </div>
   );

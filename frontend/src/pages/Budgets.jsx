@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../api/index.js';
 import BudgetBar from '../components/BudgetBar.jsx';
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon } from '../components/Icons.jsx';
+import { useLang } from '../context/LanguageContext.jsx';
 import { currentMonth, formatMoney, formatMonthFull, getErrorMessage, shiftMonth } from '../utils/format.js';
 
 export default function Budgets() {
+  const { lang, t, tCat } = useLang();
   const [month, setMonth] = useState(currentMonth());
   const [budgets, setBudgets] = useState([]);
   const [expenseCats, setExpenseCats] = useState([]);
@@ -31,7 +33,7 @@ export default function Budgets() {
       setBudgets(b);
       setExpenseCats(cats.filter((c) => c.type === 'EXPENSE'));
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setLoading(false);
     }
@@ -42,9 +44,9 @@ export default function Budgets() {
   const handleSave = async (e) => {
     e.preventDefault();
     setError('');
-    if (!form.categoryId) return setError('Chọn một danh mục khoản chi.');
+    if (!form.categoryId) return setError(t('budgets_err_pick_cat'));
     if (!(Number.isFinite(Number(form.limitAmount)) && Number(form.limitAmount) > 0)) {
-      return setError('Nhập hạn mức lớn hơn 0.');
+      return setError(t('budgets_err_positive'));
     }
     setSaving(true);
     try {
@@ -54,10 +56,10 @@ export default function Budgets() {
         limitAmount: Math.round(Number(form.limitAmount)),
       });
       setForm({ categoryId: '', limitAmount: '' });
-      showToast('Đã lưu ngân sách.');
+      showToast(t('budgets_toast_saved'));
       loadData();
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setSaving(false);
     }
@@ -69,13 +71,13 @@ export default function Budgets() {
   };
 
   const handleDelete = async (b) => {
-    if (!window.confirm(`Xóa hạn mức cho "${b.categoryName}" trong ${formatMonthFull(month)}?`)) return;
+    if (!window.confirm(t('budgets_confirm_delete', { name: tCat(b.categoryName), month: formatMonthFull(month, lang) }))) return;
     try {
       await api.deleteBudget(b.id);
-      showToast('Đã xóa ngân sách.');
+      showToast(t('budgets_toast_deleted'));
       loadData();
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     }
   };
 
@@ -85,13 +87,14 @@ export default function Budgets() {
     try {
       const res = await api.copyPrevBudgets(month);
       if (res.copied > 0) {
-        showToast(`Đã sao chép ${res.copied} hạn mức từ ${formatMonthFull(res.fromMonth)}.`);
+        const msgKey = res.copied === 1 ? 'budgets_toast_copied_one' : 'budgets_toast_copied_many';
+        showToast(t(msgKey, { count: res.copied, month: formatMonthFull(res.fromMonth, lang) }));
         loadData();
       } else {
-        showToast('Không có hạn mức mới nào để sao chép từ tháng trước.');
+        showToast(t('budgets_toast_no_copy'));
       }
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
     } finally {
       setCopying(false);
     }
@@ -111,15 +114,15 @@ export default function Budgets() {
     <section>
       <div className="page-head">
         <div>
-          <h1>Ngân sách tháng</h1>
-          <p className="muted">Cảnh báo khi chi tiêu đạt 80% (vàng), chạm 100% (xanh dương) và vượt 100% (đỏ).</p>
+          <h1>{t('budgets_title')}</h1>
+          <p className="muted">{t('budgets_subtitle')}</p>
         </div>
         <div className="month-stepper">
-          <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Tháng trước">
+          <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t('common_prev_month')}>
             <ChevronLeftIcon size={18} />
           </button>
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Chọn tháng" />
-          <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Tháng sau">
+          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label={t('common_pick_month')} />
+          <button type="button" className="icon-btn" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={t('common_next_month')}>
             <ChevronRightIcon size={18} />
           </button>
         </div>
@@ -127,14 +130,14 @@ export default function Budgets() {
 
       <form className="card inline-form" onSubmit={handleSave} noValidate>
         <label className="field">
-          Danh mục chi
+          {t('budgets_cat_label')}
           <select value={form.categoryId} onChange={(e) => { setForm({ ...form, categoryId: e.target.value }); setError(''); }}>
-            <option value="">Chọn danh mục</option>
-            {expenseCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">{t('budgets_cat_placeholder')}</option>
+            {expenseCats.map((c) => <option key={c.id} value={c.id}>{tCat(c.name)}</option>)}
           </select>
         </label>
         <label className="field">
-          Hạn mức (VNĐ)
+          {t('budgets_limit_label')}
           <input
             type="number"
             min="1"
@@ -142,16 +145,16 @@ export default function Budgets() {
             inputMode="numeric"
             value={form.limitAmount}
             onChange={(e) => { setForm({ ...form, limitAmount: e.target.value }); setError(''); }}
-            placeholder="Ví dụ: 1500000"
+            placeholder={t('budgets_limit_placeholder')}
           />
         </label>
         <div className="inline-form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu hạn mức'}
+            {saving ? t('common_saving') : t('budgets_save_btn')}
           </button>
           <button type="button" className="btn btn-ghost" onClick={handleCopyPrev} disabled={copying}>
             <CopyIcon size={15} />
-            {copying ? 'Đang chép...' : 'Chép tháng trước'}
+            {copying ? t('budgets_copying') : t('budgets_copy_prev')}
           </button>
         </div>
       </form>
@@ -160,18 +163,18 @@ export default function Budgets() {
 
       {!loading && budgets.length > 0 && (
         <div className="summary-strip">
-          <span>Tổng hạn mức: <strong>{formatMoney(totalLimit)}</strong></span>
-          <span>Đã chi (trong nhóm đặt): <strong className="expense">{formatMoney(totalSpent)}</strong></span>
-          <span>Mức dùng: <strong className={totalPct >= 100 ? 'expense' : totalPct >= 80 ? 'warn-text' : 'income'}>{totalPct}%</strong></span>
+          <span>{t('budgets_total_limit')} <strong>{formatMoney(totalLimit, lang)}</strong></span>
+          <span>{t('budgets_total_spent')} <strong className="expense">{formatMoney(totalSpent, lang)}</strong></span>
+          <span>{t('budgets_usage')} <strong className={totalPct >= 100 ? 'expense' : totalPct >= 80 ? 'warn-text' : 'income'}>{totalPct}%</strong></span>
         </div>
       )}
 
       {loading ? (
-        <p className="state">Đang tải ngân sách...</p>
+        <p className="state">{t('budgets_loading')}</p>
       ) : budgets.length === 0 ? (
         <div className="state empty">
-          <p>Chưa có hạn mức nào cho {formatMonthFull(month)}.</p>
-          <p className="muted small-text">Chọn danh mục ở biểu mẫu trên hoặc bấm "Chép tháng trước".</p>
+          <p>{t('budgets_empty_title', { month: formatMonthFull(month, lang) })}</p>
+          <p className="muted small-text">{t('budgets_empty_hint')}</p>
         </div>
       ) : (
         <div className="budget-grid">
@@ -181,8 +184,8 @@ export default function Budgets() {
               budget={b}
               actions={
                 <>
-                  <button type="button" className="btn btn-small" onClick={() => handleEdit(b)}>Sửa</button>
-                  <button type="button" className="btn btn-small btn-danger" onClick={() => handleDelete(b)}>Xóa</button>
+                  <button type="button" className="btn btn-small" onClick={() => handleEdit(b)}>{t('common_edit')}</button>
+                  <button type="button" className="btn btn-small btn-danger" onClick={() => handleDelete(b)}>{t('common_delete')}</button>
                 </>
               }
             />

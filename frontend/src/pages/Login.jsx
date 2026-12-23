@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLang } from '../context/LanguageContext.jsx';
 import { getErrorMessage } from '../utils/format.js';
 
 export default function Login() {
   const { user, login } = useAuth();
+  const { lang, t } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -20,25 +22,25 @@ export default function Login() {
       await login(email, password);
       navigate(location.state?.from || '/dashboard', { replace: true });
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, lang));
       setLoading(false);
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.email.trim() || !form.password) return setError('Nhập đầy đủ email và mật khẩu.');
+    if (!form.email.trim() || !form.password) return setError(t('login_err_empty'));
     doLogin(form.email.trim(), form.password);
   };
 
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Đăng nhập</h1>
-        <p className="muted">Ghi lại từng khoản thu chi, theo dõi ngân sách và hiểu rõ dòng tiền mỗi tháng.</p>
+        <h1>{t('login_title')}</h1>
+        <p className="muted">{t('login_subtitle')}</p>
 
         <label className="field">
-          Email
+          {t('login_email')}
           <input
             type="email"
             autoComplete="email"
@@ -48,7 +50,7 @@ export default function Login() {
           />
         </label>
         <label className="field">
-          Mật khẩu
+          {t('login_password')}
           <input
             type="password"
             autoComplete="current-password"
@@ -60,7 +62,7 @@ export default function Login() {
         {error && <div className="alert alert-error">{error}</div>}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-          {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          {loading ? t('login_submitting') : t('login_submit')}
         </button>
         <button
           type="button"
@@ -68,10 +70,10 @@ export default function Login() {
           disabled={loading}
           onClick={() => doLogin('demo@example.com', 'demo123')}
         >
-          Dùng tài khoản demo (demo@example.com)
+          {t('login_demo_btn')}
         </button>
 
-        <p className="auth-switch">Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
+        <p className="auth-switch">{t('login_no_account')} <Link to="/register">{t('login_register_link')}</Link></p>
       </form>
     </div>
   );
