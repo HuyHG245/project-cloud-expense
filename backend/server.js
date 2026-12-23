@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS categories (
   id SERIAL PRIMARY KEY,
@@ -328,15 +329,28 @@ const parseId = (raw) => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-function auth(req, res, next) {
+async function auth(req, res, next) {
   try {
     const hdr = req.headers.authorization || '';
     const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : '';
     if (!token) throw new Error('missing token');
-    req.user = jwt.verify(token, SECRET);
+    const payload = jwt.verify(token, SECRET);
+    const tvRes = await pool.query('SELECT token_version FROM users WHERE id = $1', [payload.id]);
+    if (!tvRes.rowCount || Number(payload.tv ?? 0) !== Number(tvRes.rows[0].token_version)) {
+      return bad(res, 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại', 401);
+    }
+    req.user = payload;
     next();
-  } catch {
-    bad(res, 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại', 401);
+  } catch (err) {
+    if (
+      err.message === 'missing token' ||
+      err.name === 'JsonWebTokenError' ||
+      err.name === 'TokenExpiredError' ||
+      err.name === 'NotBeforeError'
+    ) {
+      return bad(res, 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại', 401);
+    }
+    next(err);
   }
 }
 

@@ -51,6 +51,12 @@ export default function Transactions() {
   };
 
   const loadData = useCallback(async () => {
+    if (filters.from && filters.to && filters.from > filters.to) {
+      setLoading(false);
+      setError('');
+      setData((prev) => ({ ...prev, items: [], total: 0, page: 1, totalPages: 1, totalIncome: 0, totalExpense: 0 }));
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -128,6 +134,7 @@ export default function Transactions() {
     }
   };
 
+  const invalidDateRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const hasFilter = Boolean(filters.type || filters.categoryId || filters.from || filters.to || filters.q.trim());
   const startIdx = data.total === 0 ? 0 : (data.page - 1) * data.limit + 1;
   const endIdx = Math.min(data.total, data.page * data.limit);
@@ -163,7 +170,13 @@ export default function Transactions() {
 
       <FilterBar filters={filters} categories={categories} onChange={handleFilterChange} onReset={handleReset} />
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {(invalidDateRange || error) && (
+        <div className="alert alert-error">
+          {invalidDateRange
+            ? (lang === 'en' ? 'Start date cannot be later than end date.' : 'Từ ngày không được lớn hơn Đến ngày.')
+            : error}
+        </div>
+      )}
 
       {loading ? (
         <p className="state">{t('tx_loading')}</p>

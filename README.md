@@ -19,19 +19,19 @@
 - CRUD giao dịch Thu/Chi, lọc nâng cao (loại, danh mục, khoảng ngày), tìm kiếm theo ghi chú/danh mục, sắp xếp, phân trang và tính tổng thu/chi trực tiếp từ SQL.
 - Tính năng mở rộng v2: trang **Tổng quan** (3 KPI, biểu đồ Donut, cột 6 tháng), **Ngân sách tháng** (sao chép tháng trước, cảnh báo hạn mức), **Danh mục riêng** (12 danh mục mặc định + CRUD, chặn xóa 409 khi còn liên kết), **Tài khoản** (đổi họ tên, đổi mật khẩu), **Xuất CSV** (UTF-8 BOM, chống CSV Injection), giao diện **Sáng/Tối**, responsive thẻ trên mobile (≤ 640px).
 
-| STT | Họ và tên | MSSV | GitHub | Vai trò chính | Tỷ lệ đóng góp |
-| --- | --- | --- | --- | --- | --- |
-| 1 | [Điền] | [Điền] | `hungpham29122006-star` | [Điền] | [%] |
-| 2 | [Điền] | [Điền] | `HuyHG245` | [Điền] | [%] |
-| 3 | [Điền] | [Điền] | [Điền] | [Điền] | [%] |
-| 4 | [Điền] | [Điền] | [Điền] | [Điền] | [%] |
-| 5 | [Điền] | [Điền] | [Điền] | [Điền] | [%] |
+| STT | Họ và tên | MSSV | Vai trò chính | Tỷ lệ đóng góp |
+| --- | --- | --- | --- | --- |
+| 1 | [Điền] | [Điền] | [Điền] | [%] |
+| 2 | [Điền] | [Điền] | [Điền] | [%] |
+| 3 | [Điền] | [Điền] | [Điền] | [%] |
+| 4 | [Điền] | [Điền] | [Điền] | [%] |
+| 5 | [Điền] | [Điền] | [Điền] | [%] |
 
 ---
 
 ## 2. Sơ đồ kiến trúc
 
-![Sơ đồ kiến trúc Sổ Chi Tiêu v2.0](docs/architecture.png)
+![Sơ đồ kiến trúc Sổ Chi Tiêu v2.0](docs/architecture.svg)
 
 *(File nguồn vector đặt tại `docs/architecture.svg`. Luồng chính: Người dùng → Vercel CDN (HTTPS) → Render Docker Express API (HTTPS, CORS + JWT) → Neon PostgreSQL Direct connection TLS `verify-full`.)*
 
