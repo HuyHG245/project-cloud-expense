@@ -898,3 +898,9 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Khắc phục rớt dòng "Còn ... đ" trên thẻ ngân sách */
+.budget-meta > span:last-child,
+.budget-meta > strong:last-child {
+  white-space: nowrap;
+}

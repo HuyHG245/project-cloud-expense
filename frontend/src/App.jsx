@@ -1,3 +1,4 @@
+import VersionFooter from './components/VersionFooter.jsx';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -28,6 +29,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
+      <VersionFooter />
       </main>
     </div>
   );

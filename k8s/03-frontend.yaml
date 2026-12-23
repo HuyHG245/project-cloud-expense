@@ -60,10 +60,10 @@ metadata:
   namespace: expense
 spec:
   # Khi chuyển sang Cloud + Ingress HTTPS, đổi type thành ClusterIP
-  type: NodePort
+  type: ClusterIP # Chi doi lai NodePort (30080) khi chay lab Multipass noi bo
   selector:
     app: frontend
   ports:
     - port: 80
       targetPort: 80
-      nodePort: 30080
+      # nodePort: 30080 # Bo comment khi chuyen lai NodePort

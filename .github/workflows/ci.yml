@@ -1,0 +1,54 @@
+name: CI - Expense Tracker
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  check-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Block accidentally committed secrets
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.local$|-secret\.yaml$'; then
+            echo "ERROR: Secret or .env file detected in repository!"
+            exit 1
+          fi
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate Backend syntax
+        run: |
+          if [ -f backend/package-lock.json ]; then
+            npm --prefix backend ci
+          else
+            npm --prefix backend install
+          fi
+          node --check backend/server.js
+
+      - name: Build Frontend (production check)
+        env:
+          VITE_USE_MOCK: "false"
+        run: |
+          if [ -f frontend/package-lock.json ]; then
+            npm --prefix frontend ci
+          else
+            npm --prefix frontend install
+          fi
+          npm --prefix frontend run build
+
+      - name: Validate Docker Compose syntax
+        run: docker compose config --quiet
+
+      - name: Build Docker images (backend & frontend)
+        run: |
+          docker build --build-arg APP_VERSION=v2 -t expense-backend:ci ./backend
+          docker build --build-arg VITE_USE_MOCK=false -t expense-frontend:ci ./frontend

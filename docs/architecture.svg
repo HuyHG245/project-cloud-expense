@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .title { font-size: 20px; font-weight: 700; fill: #0f172a; }
+      .sub { font-size: 13px; fill: #475569; }
+      .box-title { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .box-text { font-size: 12px; fill: #334155; }
+      .edge { font-size: 11px; fill: #1e293b; font-weight: 600; }
+      .zone { font-size: 12px; font-weight: 700; fill: #0369a1; }
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#f8fafc"/>
+  <text x="40" y="42" class="title">Kiến trúc Hệ thống Sổ Chi Tiêu (Expense Tracker v2.0) — Nhóm 12</text>
+  <text x="40" y="64" class="sub">Triển khai Cloud 3 tầng (Singapore) · CI/CD từ GitHub · Sao lưu PostgreSQL</text>
+
+  <!-- Cloud Zone -->
+  <rect x="275" y="95" width="885" height="310" rx="14" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="295" y="119" class="zone">HẠ TẦNG CLOUD CÔNG KHAI (HTTPS · Region: Singapore cho Backend &amp; Database)</text>
+
+  <!-- User -->
+  <rect x="40" y="190" width="175" height="110" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <text x="127" y="226" text-anchor="middle" class="box-title">Người dùng</text>
+  <text x="127" y="250" text-anchor="middle" class="box-text">Trình duyệt Desktop</text>
+  <text x="127" y="270" text-anchor="middle" class="box-text">&amp; Mobile (4G / 5G)</text>
+
+  <!-- Vercel -->
+  <rect x="305" y="170" width="230" height="150" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <text x="420" y="200" text-anchor="middle" class="box-title">Vercel (Frontend)</text>
+  <text x="420" y="222" text-anchor="middle" class="box-text">React + Vite SPA (CDN)</text>
+  <text x="420" y="242" text-anchor="middle" class="box-text">vercel.json (SPA fallback)</text>
+  <text x="420" y="264" text-anchor="middle" class="box-text">HTTPS · Hobby ($0/tháng)</text>
+  <text x="420" y="286" text-anchor="middle" class="box-text" fill="#2563eb">project-cloud-expense.vercel.app</text>
+
+  <!-- Render -->
+  <rect x="615" y="170" width="245" height="150" rx="12" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+  <text x="737" y="200" text-anchor="middle" class="box-title">Render (Backend API)</text>
+  <text x="737" y="222" text-anchor="middle" class="box-text">Docker · Node.js 20 Alpine</text>
+  <text x="737" y="242" text-anchor="middle" class="box-text">Express v2 · JWT · bcryptjs</text>
+  <text x="737" y="264" text-anchor="middle" class="box-text">Singapore · 0.1 CPU · 512 MB</text>
+  <text x="737" y="286" text-anchor="middle" class="box-text" fill="#4f46e5">/api/health · /ready · /info</text>
+  <text x="737" y="305" text-anchor="middle" class="box-text">Free ($0/tháng · auto-sleep)</text>
+
+  <!-- Neon -->
+  <rect x="935" y="170" width="205" height="150" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+  <text x="1037" y="200" text-anchor="middle" class="box-title">Neon (PostgreSQL)</text>
+  <text x="1037" y="222" text-anchor="middle" class="box-text">AWS AP-Southeast-1 (SG)</text>
+  <text x="1037" y="242" text-anchor="middle" class="box-text">Direct connection (no -pooler)</text>
+  <text x="1037" y="264" text-anchor="middle" class="box-text">users · categories</text>
+  <text x="1037" y="282" text-anchor="middle" class="box-text">transactions · budgets</text>
+  <text x="1037" y="304" text-anchor="middle" class="box-text">Free ($0/tháng)</text>
+
+  <!-- Observability -->
+  <rect x="305" y="340" width="230" height="48" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="420" y="369" text-anchor="middle" class="box-text">Vercel Observability (CDN / Err Rate)</text>
+
+  <rect x="615" y="340" width="245" height="48" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="737" y="369" text-anchor="middle" class="box-text">Render App Logs ([HTTP]) &amp; Bandwidth</text>
+
+  <rect x="935" y="340" width="205" height="48" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="1037" y="369" text-anchor="middle" class="box-text">pg_dump / psql Backup &amp; Restore</text>
+
+  <!-- DevOps Row -->
+  <rect x="40" y="445" width="320" height="125" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="200" y="476" text-anchor="middle" class="box-title">GitHub &amp; GitHub Actions (CI/CD)</text>
+  <text x="200" y="500" text-anchor="middle" class="box-text">nhánh main · tag Release v2.0</text>
+  <text x="200" y="520" text-anchor="middle" class="box-text">CI: node --check · build FE · Docker build</text>
+  <text x="200" y="540" text-anchor="middle" class="box-text">CD: auto-deploy sang Vercel &amp; Render</text>
+
+  <rect x="420" y="445" width="335" height="125" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="587" y="476" text-anchor="middle" class="box-title">Docker Compose (Local Dev)</text>
+  <text x="587" y="500" text-anchor="middle" class="box-text">postgres:16-alpine (volume pgdata)</text>
+  <text x="587" y="520" text-anchor="middle" class="box-text">backend :8080 · frontend Nginx :3000-&gt;80</text>
+  <text x="587" y="540" text-anchor="middle" class="box-text">Tái lập môi trường trên máy thành viên</text>
+
+  <rect x="815" y="445" width="345" height="125" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="987" y="476" text-anchor="middle" class="box-title">Kubernetes Multipass (Giữa kỳ)</text>
+  <text x="987" y="500" text-anchor="middle" class="box-text">3 nodes: cp · worker1 · worker2 (Flannel)</text>
+  <text x="987" y="520" text-anchor="middle" class="box-text">ns: expense · Secret ngoài Git</text>
+  <text x="987" y="540" text-anchor="middle" class="box-text">Docker Hub: hoanggiahuy/expense-*:v2</text>
+
+  <!-- Arrows -->
+  <line x1="215" y1="245" x2="303" y2="245" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="259" y="236" text-anchor="middle" class="edge">HTTPS 443</text>
+
+  <line x1="535" y1="245" x2="613" y2="245" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="574" y="236" text-anchor="middle" class="edge">CORS + JWT</text>
+
+  <line x1="860" y1="245" x2="933" y2="245" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="896" y="236" text-anchor="middle" class="edge">TLS 5432</text>
+
+  <line x1="200" y1="445" x2="400" y2="322" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="275" y="388" class="edge">CD deploy</text>
+
+  <line x1="250" y1="445" x2="650" y2="322" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="495" y="425" class="edge">CD Docker build</text>
+
+  <line x1="420" y1="320" x2="420" y2="338" stroke="#ca8a04" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="737" y1="320" x2="737" y2="338" stroke="#ca8a04" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="1037" y1="320" x2="1037" y2="338" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>

@@ -41,3 +41,7 @@ k8s/secret.yaml
 Thumbs.db
 .vscode/
 .idea/
+
+# Database backups (never commit user data!)
+backups/
+*.sql

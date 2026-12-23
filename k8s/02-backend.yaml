@@ -61,6 +61,8 @@ spec:
                 secretKeyRef:
                   name: app-secret
                   key: JWT_SECRET
+            - name: CORS_ORIGIN
+              value: "https://sochitieu.example.com" # Doi dung ten mien Ingress that
             - name: SEED_DEMO
               value: "true"
           readinessProbe:

@@ -5,6 +5,38 @@ const jwt = require('jsonwebtoken');
 const os = require('os');
 
 const app = express();
+
+// Nhan dung IP client phia sau reverse proxy (Render / Ingress Nginx)
+app.set('trust proxy', 1);
+
+// Chan cung neu chay production voi secret yeu hoac mac dinh
+const isWeakSecret = !process.env.JWT_SECRET || process.env.JWT_SECRET === 'dev-secret' || process.env.JWT_SECRET.length < 16;
+if (process.env.NODE_ENV === 'production' && isWeakSecret) {
+  console.error('[FATAL] JWT_SECRET is missing or too short (< 16 chars) in production.');
+  process.exit(1);
+}
+
+// Rate limiter gon trong bo nho cho dang nhap / dang ky (15 lan / 15 phut / IP)
+const authBuckets = new Map();
+function authRateLimit(req, res, next) {
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxReqs = 15;
+  const entry = authBuckets.get(ip) || [];
+  const fresh = entry.filter((t) => now - t < windowMs);
+  if (fresh.length >= maxReqs) {
+    return res.status(429).json({ error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau 15 phút.' });
+  }
+  fresh.push(now);
+  authBuckets.set(ip, fresh);
+  if (authBuckets.size > 5000) {
+    for (const [k, v] of authBuckets) {
+      if (v.every((t) => now - t >= windowMs)) authBuckets.delete(k);
+    }
+  }
+  next();
+}
 app.use(express.json({ limit: '100kb' }));
 
 const pool = process.env.DATABASE_URL
@@ -309,7 +341,7 @@ function auth(req, res, next) {
 }
 
 const makeAuth = (u) => ({
-  token: jwt.sign({ id: u.id }, SECRET, { expiresIn: '8h' }),
+  token: jwt.sign({ id: u.id, tv: u.token_version ?? 0 }, SECRET, { expiresIn: '8h' }),
   user: { id: u.id, email: u.email, fullName: u.full_name },
 });
 
@@ -343,7 +375,7 @@ app.get('/api/ready', async (_, res) => {
 app.get('/api/info', (_, res) => res.json({ version: VERSION, pod: os.hostname() }));
 
 // ---------- Auth & Profile ----------
-app.post('/api/auth/register', wrap(async (req, res) => {
+app.post('/api/auth/register', authRateLimit, wrap(async (req, res) => {
   const { fullName, email, password } = req.body || {};
   const name = String(fullName || '').trim();
   const mail = String(email || '').trim().toLowerCase();
@@ -363,7 +395,7 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   }
 }));
 
-app.post('/api/auth/login', wrap(async (req, res) => {
+app.post('/api/auth/login', authRateLimit, wrap(async (req, res) => {
   const { email, password } = req.body || {};
   const r = await pool.query('SELECT * FROM users WHERE email=$1', [String(email || '').trim().toLowerCase()]);
   const u = r.rows[0];
@@ -428,7 +460,7 @@ app.put('/api/auth/password', auth, wrap(async (req, res) => {
     return bad(res, 'Mật khẩu mới phải khác mật khẩu hiện tại', 400);
   }
   const hash = await bcrypt.hash(String(newPassword), 8);
-  await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [hash, req.user.id]);
+  await pool.query('UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2', [hash, req.user.id]);
   res.json({ ok: true, message: 'Đổi mật khẩu thành công' });
 }));
 
