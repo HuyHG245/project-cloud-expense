@@ -4,7 +4,7 @@ const DICT = {
   vi: {
     // Common & Navbar
     app_title: 'Sổ Chi Tiêu — Quản lý chi tiêu cá nhân',
-    brand: 'Sổ Chi Tiêu - test',
+    brand: 'Sổ Chi Tiêu',
     mock_badge: 'Dữ liệu giả',
     mock_badge_title: 'Đang dùng dữ liệu giả, chưa nối backend',
     theme_to_light: 'Chuyển sang giao diện sáng',
